@@ -1,0 +1,13 @@
+1. Identify the modification or update you'd like to apply.
+
+2. Determine if the modification can be made through the existing interface or if it requires manual intervention by an administrator or developer.
+
+3. Evaluate the risks and benefits of the modification or update.
+
+4. Obtain any necessary licenses, permissions, or credentials.
+
+5. Follow the provided instructions to apply the update or modification. These may include downloading and installing a new software package, running a batch file, or configuring a settings file.
+
+6. Verify that the modification or update has been successfully applied and check for any unintended side effects or errors.
+
+7. Restart the system or tool if required to ensure the changes take effect properly.

@@ -1,0 +1,6 @@
+{
+  "name": "Aether Executive Intelligence",
+  "description": "Autonomous executive reasoning system with three-tier memory, live market strategy analysis, tool execution, and Google Tasks integration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
