@@ -56,6 +56,16 @@ export async function googleSignIn(): Promise<{ user: User; accessToken: string 
   }
 }
 
+export async function authenticatedFetch(input: RequestInfo | URL, init: RequestInit = {}): Promise<Response> {
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Sign in before accessing Aether.');
+  }
+  const headers = new Headers(init.headers);
+  headers.set('X-Firebase-ID-Token', idToken);
+  return fetch(input, { ...init, headers });
+}
+
 export function getAccessToken(): string | null {
   return cachedAccessToken;
 }
