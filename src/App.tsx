@@ -211,6 +211,7 @@ export default function App() {
         }),
       });
       await loadMemoryState();
+      await loadMarketOverview();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
@@ -219,12 +220,13 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    await authenticatedFetch('/api/integrations/google_tasks', { method: 'DELETE' });
     await logout();
     setUser(null);
     setAccessToken(null);
     setNeedsAuth(true);
-    await authenticatedFetch('/api/integrations/google_tasks', { method: 'DELETE' });
     await loadMemoryState();
+    await loadMarketOverview();
   };
 
   const handleSendPrompt = async (prompt: string) => {
@@ -338,7 +340,7 @@ export default function App() {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
+              'X-Google-Access-Token': accessToken,
             },
             body: JSON.stringify({
               title: item.title ?? 'Executive Task',
@@ -354,7 +356,7 @@ export default function App() {
               method: 'DELETE',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${accessToken}`,
+                'X-Google-Access-Token': accessToken,
               },
               body: JSON.stringify({ confirmed: true }),
             }
@@ -366,7 +368,7 @@ export default function App() {
               method: 'PATCH',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${accessToken}`,
+                'X-Google-Access-Token': accessToken,
               },
               body: JSON.stringify({
                 title: item.title,
