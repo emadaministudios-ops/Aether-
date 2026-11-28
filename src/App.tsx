@@ -350,7 +350,7 @@ export default function App() {
             }),
           });
         } else if (item.action === 'delete_task' && item.taskId) {
-          res = await fetch(
+          res = await authenticatedFetch(
             `/api/tasks/lists/${listId}/tasks/${encodeURIComponent(item.taskId)}`,
             {
               method: 'DELETE',
@@ -362,7 +362,7 @@ export default function App() {
             }
           );
         } else if (item.taskId) {
-          res = await fetch(
+          res = await authenticatedFetch(
             `/api/tasks/lists/${listId}/tasks/${encodeURIComponent(item.taskId)}`,
             {
               method: 'PATCH',
