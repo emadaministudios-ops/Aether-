@@ -5,7 +5,7 @@ import { createServer as createViteServer } from 'vite';
 import { AetherMemory } from './src/server/memory.js';
 import { runStrategyCycle, DEFAULT_WATCHLIST } from './src/server/market.js';
 import { ToolManager } from './src/server/tools.js';
-import { AetherBrain } from './src/server/brain.js';
+import { AETHER_MODEL_ID, AetherBrain } from './src/server/brain.js';
 import { createTasksRouter } from './src/server/tasks.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -31,7 +31,7 @@ export async function createApp() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
-  const memory = new AetherMemory(path.resolve(process.cwd(), 'data'));
+  const memory = new AetherMemory(path.resolve(process.env.AETHER_DATA_DIR?.trim() || path.resolve(process.cwd(), 'data')));
   const tools = new ToolManager(memory);
   const brain = new AetherBrain(memory, tools);
 
@@ -40,7 +40,7 @@ export async function createApp() {
     res.json({
       status: 'ok',
       service: 'aether-executive-intelligence',
-      model: 'gemini-4-hydrogen',
+      model: AETHER_MODEL_ID,
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       memoryStats: memory.getStats(),
       timestamp: new Date().toISOString(),
