@@ -225,8 +225,10 @@ export default function App() {
     setUser(null);
     setAccessToken(null);
     setNeedsAuth(true);
-    await loadMemoryState();
-    await loadMarketOverview();
+    setMemoryState(null);
+    setEvaluations([]);
+    setLatestPacket(null);
+    setPendingConfirmations([]);
   };
 
   const handleSendPrompt = async (prompt: string) => {
