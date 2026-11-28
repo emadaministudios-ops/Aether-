@@ -8,7 +8,7 @@ Aether is a self-hosted executive assistant with a React dashboard and a Node.js
 - SQLite-backed chat history, long-term preferences, working memory, and tool audit logs.
 - Market quote and technical-strategy analysis with recorded paper-run results. This is analysis only; it does not submit live trades.
 - Google Tasks integration using the signed-in user's Google OAuth access token. Task mutations are staged and require explicit confirmation in the UI.
-- Sandboxed file workspace rooted at `workspace_sandbox/`.
+- Sandboxed file workspace rooted at `workspace_sandbox/`; workspace paths reject traversal and symbolic-link escapes.
 - Health endpoint and a React dashboard for the console, market strategy, Google Tasks, and memory logs.
 
 ## Requirements
