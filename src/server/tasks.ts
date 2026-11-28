@@ -4,10 +4,8 @@ const TASKS_API_BASE = 'https://tasks.googleapis.com/tasks/v1';
 
 function extractBearerToken(req: Request): string | null {
   const header = req.header('X-Google-Access-Token');
-  if (!header || !header.startsWith('Bearer ')) {
-    return null;
-  }
-  const token = header.slice('Bearer '.length).trim();
+  if (!header) return null;
+  const token = header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : header.trim();
   return token.length > 0 ? token : null;
 }
 
