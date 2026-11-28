@@ -41,6 +41,8 @@ Aether is a self-hosted executive assistant with a React dashboard and a Node.js
 | Variable | Required | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Yes for AI reasoning | Server-side Gemini API key. Never expose it in browser code. |
+| `FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON` | Yes for private API | Firebase Admin service-account JSON, supplied as a secure server-side variable. |
+| `FIREBASE_ALLOWED_UID` | Yes for private API | The one Firebase Authentication UID allowed to use this single-owner instance. |
 | `AETHER_MODEL_ID` | No | Gemini model ID. Defaults to `gemini-4-hydrogen`. |
 | `AETHER_DATA_DIR` | No | Persistent directory for SQLite data. Defaults to `./data`. Mount a persistent volume here when hosting. |
 | `AETHER_WORKSPACE_DIR` | No | Root for Aether's file workspace. Defaults to `./workspace_sandbox`. |
@@ -72,7 +74,7 @@ The repository should be treated as a development project until these commands a
 
 - Keep `.env`, service credentials, and live database files out of Git.
 - The database contains personal conversation and memory data. Back it up privately and mount `AETHER_DATA_DIR` on persistent storage in production.
-- The current API does **not yet enforce Firebase ID-token authorization on all memory, workspace, and agent routes**. Do not expose an instance containing private user data to the public internet until server-side authentication and authorization are implemented and tested.
+- Private API routes require a verified Firebase ID token and an explicit `FIREBASE_ALLOWED_UID` allow-list entry. The health endpoint remains public. This is a single-owner deployment model, not multi-tenant isolation. Configure both Firebase Admin variables before use; otherwise private API routes fail closed with HTTP 503.
 - Do not configure live trading credentials or enable automatic order execution. Strategy results are analysis/paper outputs only.
 - Configure CORS, rate limits, request-size limits, secure hosting, and backups before public deployment.
 
