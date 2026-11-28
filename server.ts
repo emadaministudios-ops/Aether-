@@ -1,14 +1,53 @@
 import 'dotenv/config';
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import path from 'node:path';
 import { createServer as createViteServer } from 'vite';
 import { AetherMemory } from './src/server/memory.js';
 import { runStrategyCycle, DEFAULT_WATCHLIST } from './src/server/market.js';
 import { ToolManager } from './src/server/tools.js';
-import { AetherBrain } from './src/server/brain.js';
+import { AETHER_MODEL_ID, AetherBrain } from './src/server/brain.js';
 import { createTasksRouter } from './src/server/tasks.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
+
+function getFirebaseAdminAuth() {
+  const raw = process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT_JSON?.trim();
+  if (!raw) return null;
+  try {
+    const serviceAccount = JSON.parse(raw);
+    const app = getApps().find((item) => item.name === 'aether-admin') ??
+      initializeApp({ credential: cert(serviceAccount) }, 'aether-admin');
+    return getAuth(app);
+  } catch (error) {
+    console.error('Firebase Admin configuration is invalid:', error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
+
+async function requireFirebaseAuth(req: Request, res: Response, next: NextFunction) {
+  const auth = getFirebaseAdminAuth();
+  if (!auth || !process.env.FIREBASE_ALLOWED_UID?.trim()) {
+    res.status(503).json({ error: 'Server authentication is not configured. Set Firebase Admin credentials and FIREBASE_ALLOWED_UID.' });
+    return;
+  }
+  const token = req.header('X-Firebase-ID-Token');
+  if (!token) {
+    res.status(401).json({ error: 'A valid Firebase sign-in is required.' });
+    return;
+  }
+  try {
+    const decoded = await auth.verifyIdToken(token);
+    if (decoded.uid !== process.env.FIREBASE_ALLOWED_UID.trim()) {
+      res.status(403).json({ error: 'This Aether instance is restricted to its configured owner.' });
+      return;
+    }
+    next();
+  } catch {
+    res.status(401).json({ error: 'Firebase sign-in is invalid or expired. Please sign in again.' });
+  }
+}
 
 function extractBearerToken(req: Request): string | null {
   const header = req.header('Authorization');
@@ -31,7 +70,7 @@ export async function createApp() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
-  const memory = new AetherMemory(path.resolve(process.cwd(), 'data'));
+  const memory = new AetherMemory(path.resolve(process.env.AETHER_DATA_DIR?.trim() || path.resolve(process.cwd(), 'data')));
   const tools = new ToolManager(memory);
   const brain = new AetherBrain(memory, tools);
 
@@ -40,12 +79,15 @@ export async function createApp() {
     res.json({
       status: 'ok',
       service: 'aether-executive-intelligence',
-      model: 'gemini-4-hydrogen',
+      model: AETHER_MODEL_ID,
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       memoryStats: memory.getStats(),
       timestamp: new Date().toISOString(),
     });
   });
+
+  // All private API routes require an authenticated, explicitly allow-listed owner.
+  app.use('/api', requireFirebaseAuth);
 
   // Brain Think-Act-Observe endpoint
   app.post('/api/brain/think', async (req: Request, res: Response) => {

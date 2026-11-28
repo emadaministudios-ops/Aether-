@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, FormEvent, ReactNode } from 'react';
+import { authenticatedFetch } from '../lib/firebase';
 import { Check, Plus, RefreshCw, Search, Trash2, Edit3, X } from 'lucide-react';
 import { GoogleTaskItem, GoogleTaskList } from '../types/aether';
 import { GoogleSignInButton } from './GoogleSignInButton';
@@ -40,8 +41,8 @@ export function GoogleTasksView({
     setLoading(true);
     setError(null);
     try {
-      const listsRes = await fetch('/api/tasks/lists', {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const listsRes = await authenticatedFetch('/api/tasks/lists', {
+        headers: { 'X-Google-Access-Token': `Bearer ${accessToken}` },
       });
       const listsData = await listsRes.json();
       if (!listsRes.ok) {
@@ -58,10 +59,10 @@ export function GoogleTasksView({
         setSelectedListId(targetList);
       }
 
-      const tasksRes = await fetch(
+      const tasksRes = await authenticatedFetch(
         `/api/tasks/lists/${encodeURIComponent(targetList)}/tasks?showCompleted=true`,
         {
-          headers: { Authorization: `Bearer ${accessToken}` },
+          headers: { 'X-Google-Access-Token': `Bearer ${accessToken}` },
         }
       );
       const tasksData = await tasksRes.json();
@@ -116,13 +117,13 @@ export function GoogleTasksView({
       ],
       confirmLabel: 'Create Task',
       onConfirm: async () => {
-        const res = await fetch(
+        const res = await authenticatedFetch(
           `/api/tasks/lists/${encodeURIComponent(selectedListId)}/tasks`,
           {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
+              'X-Google-Access-Token': `Bearer ${accessToken}`,
             },
             body: JSON.stringify({ title, notes, confirmed: true }),
           }
@@ -152,13 +153,13 @@ export function GoogleTasksView({
       ],
       confirmLabel: nextStatus === 'completed' ? 'Mark Completed' : 'Reopen Task',
       onConfirm: async () => {
-        const res = await fetch(
+        const res = await authenticatedFetch(
           `/api/tasks/lists/${encodeURIComponent(selectedListId)}/tasks/${encodeURIComponent(task.id)}`,
           {
             method: 'PATCH',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
+              'X-Google-Access-Token': `Bearer ${accessToken}`,
             },
             body: JSON.stringify({ status: nextStatus, confirmed: true }),
           }
@@ -184,13 +185,13 @@ export function GoogleTasksView({
       ],
       confirmLabel: 'Save Changes',
       onConfirm: async () => {
-        const res = await fetch(
+        const res = await authenticatedFetch(
           `/api/tasks/lists/${encodeURIComponent(selectedListId)}/tasks/${encodeURIComponent(task.id)}`,
           {
             method: 'PATCH',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
+              'X-Google-Access-Token': `Bearer ${accessToken}`,
             },
             body: JSON.stringify({ title, notes: editingNotes, confirmed: true }),
           }
@@ -213,13 +214,13 @@ export function GoogleTasksView({
       confirmLabel: 'Delete Task',
       destructive: true,
       onConfirm: async () => {
-        const res = await fetch(
+        const res = await authenticatedFetch(
           `/api/tasks/lists/${encodeURIComponent(selectedListId)}/tasks/${encodeURIComponent(task.id)}`,
           {
             method: 'DELETE',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
+              'X-Google-Access-Token': `Bearer ${accessToken}`,
             },
             body: JSON.stringify({ confirmed: true }),
           }

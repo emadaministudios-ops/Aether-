@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { User } from 'firebase/auth';
 import { LogOut } from 'lucide-react';
-import { initAuth, googleSignIn, logout } from './lib/firebase';
+import { authenticatedFetch, initAuth, googleSignIn, logout } from './lib/firebase';
 import {
   BrainPacket,
   ChatMessageRecord,
@@ -61,7 +61,7 @@ async function apiFetchJson<T = any>(
 
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
-      const res = await fetch(url, init);
+      const res = await authenticatedFetch(url, init);
       const raw = await res.text();
 
       if (isWarmupOrTransientGateway(res, raw) && attempt < maxAttempts - 1) {
@@ -201,7 +201,7 @@ export default function App() {
       setUser(result.user);
       setAccessToken(result.accessToken);
       setNeedsAuth(false);
-      await fetch('/api/integrations/status', {
+      await authenticatedFetch('/api/integrations/status', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -211,6 +211,7 @@ export default function App() {
         }),
       });
       await loadMemoryState();
+      await loadMarketOverview();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Google sign-in failed.');
     } finally {
@@ -219,12 +220,15 @@ export default function App() {
   };
 
   const handleLogout = async () => {
+    await authenticatedFetch('/api/integrations/google_tasks', { method: 'DELETE' });
     await logout();
     setUser(null);
     setAccessToken(null);
     setNeedsAuth(true);
-    await fetch('/api/integrations/google_tasks', { method: 'DELETE' });
-    await loadMemoryState();
+    setMemoryState(null);
+    setEvaluations([]);
+    setLatestPacket(null);
+    setPendingConfirmations([]);
   };
 
   const handleSendPrompt = async (prompt: string) => {
@@ -293,7 +297,7 @@ export default function App() {
   };
 
   const handleClearChat = async () => {
-    await fetch('/api/memory/clear-chat', {
+    await authenticatedFetch('/api/memory/clear-chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sessionId: 'default' }),
@@ -334,11 +338,11 @@ export default function App() {
         const listId = encodeURIComponent(item.listId || '@default');
         let res: Response;
         if (item.action === 'create_task') {
-          res = await fetch(`/api/tasks/lists/${listId}/tasks`, {
+          res = await authenticatedFetch(`/api/tasks/lists/${listId}/tasks`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${accessToken}`,
+              'X-Google-Access-Token': accessToken,
             },
             body: JSON.stringify({
               title: item.title ?? 'Executive Task',
@@ -348,25 +352,25 @@ export default function App() {
             }),
           });
         } else if (item.action === 'delete_task' && item.taskId) {
-          res = await fetch(
+          res = await authenticatedFetch(
             `/api/tasks/lists/${listId}/tasks/${encodeURIComponent(item.taskId)}`,
             {
               method: 'DELETE',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${accessToken}`,
+                'X-Google-Access-Token': accessToken,
               },
               body: JSON.stringify({ confirmed: true }),
             }
           );
         } else if (item.taskId) {
-          res = await fetch(
+          res = await authenticatedFetch(
             `/api/tasks/lists/${listId}/tasks/${encodeURIComponent(item.taskId)}`,
             {
               method: 'PATCH',
               headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${accessToken}`,
+                'X-Google-Access-Token': accessToken,
               },
               body: JSON.stringify({
                 title: item.title,
@@ -421,7 +425,7 @@ export default function App() {
   };
 
   const handleRemember = async (namespace: string, key: string, value: string) => {
-    await fetch('/api/memory/remember', {
+    await authenticatedFetch('/api/memory/remember', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ namespace, key, value }),
@@ -430,14 +434,14 @@ export default function App() {
   };
 
   const handleForget = async (namespace: string, key: string) => {
-    await fetch(`/api/memory/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`, {
+    await authenticatedFetch(`/api/memory/${encodeURIComponent(namespace)}/${encodeURIComponent(key)}`, {
       method: 'DELETE',
     });
     await loadMemoryState();
   };
 
   const handleForgetIntegration = async (appName: string) => {
-    await fetch(`/api/integrations/${encodeURIComponent(appName)}`, { method: 'DELETE' });
+    await authenticatedFetch(`/api/integrations/${encodeURIComponent(appName)}`, { method: 'DELETE' });
     if (appName === 'google_tasks') {
       await handleLogout();
     } else {

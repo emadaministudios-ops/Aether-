@@ -3,7 +3,7 @@ import { AetherMemory } from './memory.js';
 import { DEFAULT_WATCHLIST, evaluateCandlestickStrategy, getLiveMarketQuote } from './market.js';
 import { PendingConfirmation, ToolManager, ToolRunRecord } from './tools.js';
 
-export const AETHER_MODEL_ID = 'gemini-4-hydrogen';
+export const AETHER_MODEL_ID = process.env.AETHER_MODEL_ID?.trim() || 'gemini-4-hydrogen';
 
 export interface BrainPacket {
   reasoning: string;

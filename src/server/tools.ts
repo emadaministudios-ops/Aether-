@@ -37,7 +37,7 @@ export interface ToolRunRecord {
   pendingConfirmation?: PendingConfirmation;
 }
 
-export const WORKSPACE_ROOT = path.resolve(process.cwd(), 'workspace_sandbox');
+export const WORKSPACE_ROOT = path.resolve(process.env.AETHER_WORKSPACE_DIR?.trim() || path.resolve(process.cwd(), 'workspace_sandbox'));
 
 function resolveSafeWorkspacePath(relativePath: string): string {
   fs.mkdirSync(WORKSPACE_ROOT, { recursive: true });

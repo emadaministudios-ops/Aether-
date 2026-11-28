@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Runtime state must not be committed
+data/*.db
+data/*.db-shm
+data/*.db-wal
+workspace_sandbox/
