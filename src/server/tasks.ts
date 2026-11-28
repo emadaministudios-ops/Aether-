@@ -3,7 +3,7 @@ import { Request, Response, Router } from 'express';
 const TASKS_API_BASE = 'https://tasks.googleapis.com/tasks/v1';
 
 function extractBearerToken(req: Request): string | null {
-  const header = req.header('Authorization');
+  const header = req.header('X-Google-Access-Token');
   if (!header || !header.startsWith('Bearer ')) {
     return null;
   }
