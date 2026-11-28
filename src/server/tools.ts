@@ -41,13 +41,37 @@ export const WORKSPACE_ROOT = path.resolve(process.env.AETHER_WORKSPACE_DIR?.tri
 
 function resolveSafeWorkspacePath(relativePath: string): string {
   fs.mkdirSync(WORKSPACE_ROOT, { recursive: true });
-  const cleaned = String(relativePath ?? '').replace(/^[/\\]+/, '');
-  if (!cleaned || cleaned === '.') {
-    return WORKSPACE_ROOT;
+  const rootInfo = fs.lstatSync(WORKSPACE_ROOT);
+  if (rootInfo.isSymbolicLink()) {
+    throw new Error('Access denied: the Aether workspace root cannot be a symbolic link.');
   }
-  const resolved = path.resolve(WORKSPACE_ROOT, cleaned);
-  if (resolved !== WORKSPACE_ROOT && !resolved.startsWith(WORKSPACE_ROOT + path.sep)) {
+
+  const root = fs.realpathSync(WORKSPACE_ROOT);
+  const cleaned = String(relativePath ?? '').replace(/^[/\\\\]+/, '');
+  if (!cleaned || cleaned === '.') {
+    return root;
+  }
+
+  const resolved = path.resolve(root, cleaned);
+  const relative = path.relative(root, resolved);
+  if (!relative || relative === '.' || relative.startsWith('..' + path.sep) || relative === '..' || path.isAbsolute(relative)) {
+    if (resolved === root) return root;
     throw new Error('Access denied: path escapes the Aether workspace sandbox.');
+  }
+
+  // Reject symlinks in every existing path component. Otherwise a seemingly
+  // contained path could follow a symlink outside the workspace.
+  let current = root;
+  for (const segment of relative.split(path.sep)) {
+    current = path.join(current, segment);
+    try {
+      if (fs.lstatSync(current).isSymbolicLink()) {
+        throw new Error('Access denied: symbolic links are not allowed in the Aether workspace.');
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith('Access denied:')) throw error;
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
   }
   return resolved;
 }
